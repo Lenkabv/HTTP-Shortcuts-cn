@@ -112,6 +112,33 @@ extensions.configure<ApplicationExtension> {
             storePassword = "Password1"
             storeFile = file("../keystores/development.jks")
         }
+
+        val releaseStoreFile = LocalProperties.getString("release_store_file")
+            ?: System.getenv("RELEASE_STORE_FILE")
+            ?: ""
+        val releaseStorePassword = LocalProperties.getString("release_store_password")
+            ?: System.getenv("RELEASE_STORE_PASSWORD")
+            ?: ""
+        val releaseKeyAlias = LocalProperties.getString("release_key_alias")
+            ?: System.getenv("RELEASE_KEY_ALIAS")
+            ?: ""
+        val releaseKeyPassword = LocalProperties.getString("release_key_password")
+            ?: System.getenv("RELEASE_KEY_PASSWORD")
+            ?: ""
+        if (
+            releaseStoreFile.isNotBlank() &&
+            releaseStorePassword.isNotBlank() &&
+            releaseKeyAlias.isNotBlank() &&
+            releaseKeyPassword.isNotBlank() &&
+            file(releaseStoreFile).exists()
+        ) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -125,6 +152,11 @@ extensions.configure<ApplicationExtension> {
 
         /* Used for F-Droid */
         val release = getByName("release") {
+            applicationIdSuffix = ".cn"
+            signingConfigs.findByName("release")?.let {
+                signingConfig = it
+            }
+
             isMinifyEnabled = true
             isShrinkResources = true
 

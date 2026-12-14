@@ -22,7 +22,7 @@
 ## 🚀 完整配置与使用步骤
 
 1. **下载安装手机端 APK**
-   - 前往本仓库 [Releases 页面](https://github.com/Lenkabv/HTTP-Shortcuts-cn/releases) 下载 `app-arm64-v8a-debug.apk` 并安装（如系统提示“安装未知应用”，点击允许即可）。
+   - 前往本仓库 [Releases 页面](https://github.com/Lenkabv/HTTP-Shortcuts-cn/releases) 下载 `HTTP-Shortcuts-cn-v1.0.0-arm64.apk`（已开启 R8 代码与资源压缩，包名为 `ch.rmy.android.http_shortcuts.cn`，可与原版共存）并安装（如系统提示“安装未知应用”，点击允许即可）。
 2. **启动电脑端配套服务**
    - 请前往配套仓库 **[Lenkabv/phone-voice-bridge](https://github.com/Lenkabv/phone-voice-bridge)**，按其中的《一步步搭建完整环境》教程运行 Windows 电脑端（`pip install -r requirements.txt` 后双击 `start.bat`），获取形如 `http://<电脑IP>:8765/?token=<配对码>` 的连接地址。
 3. **配置悬浮球与语音上屏**
@@ -31,13 +31,18 @@
    - 在主页用 `+` 创建 `回车`（`GET /api/quick/enter?token=...`）和 `看屏幕`（`GET /api/screen?scope=full&token=...`）快捷方式，长按添加到悬浮球，分别设置为 **「后台静默触发」** 和 **「顶层实时全屏看图弹窗」** 即可。
 
 <details>
-<summary>开发者：本地编译 arm64-v8a Debug APK（Windows PowerShell）</summary>
+<summary>开发者：本地编译 arm64-v8a Debug / Release APK（Windows PowerShell）</summary>
 
 ```powershell
 # 需准备 JDK 17 与 Android SDK（设置 JAVA_HOME 与 ANDROID_HOME）
 cd HTTPShortcuts
+# Debug 版：
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
-# 产物位于 HTTPShortcuts\app\build\outputs\apk\debug\app-arm64-v8a-debug.apk
+# 产物：HTTPShortcuts\app\build\outputs\apk\debug\app-arm64-v8a-debug.apk
+
+# Release 版（在 HTTPShortcuts/local.properties 或环境变量配置 release_store_file / password / alias 后）：
+.\gradlew.bat :app:assembleRelease
+# 产物：HTTPShortcuts\app\build\outputs\apk\release\app-arm64-v8a-release.apk
 ```
 
 </details>
