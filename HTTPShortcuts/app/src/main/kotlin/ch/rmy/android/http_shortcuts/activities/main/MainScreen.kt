@@ -9,8 +9,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -25,6 +28,7 @@ import ch.rmy.android.http_shortcuts.components.ToolbarIcon
 import ch.rmy.android.http_shortcuts.components.bindViewModel
 import ch.rmy.android.http_shortcuts.data.domains.categories.CategoryId
 import ch.rmy.android.http_shortcuts.data.enums.SelectionMode
+import ch.rmy.android.http_shortcuts.floatingoverlay.VoiceBridgeWebActivity
 import ch.rmy.android.http_shortcuts.navigation.NavigationDestination
 import ch.rmy.android.http_shortcuts.navigation.NavigationDestination.Categories.RESULT_CATEGORIES_CHANGED
 import ch.rmy.android.http_shortcuts.navigation.NavigationDestination.Companion.RESULT_CHANGES_DISCARDED
@@ -88,6 +92,9 @@ fun MainScreen(
                 } catch (_: ActivityNotFoundException) {
                     context.showToast(R.string.error_not_supported)
                 }
+            }
+            is MainEvent.OpenVoiceBridge -> consume {
+                context.startActivity(VoiceBridgeWebActivity.createIntent(context, event.url))
             }
             else -> false
         }
@@ -163,11 +170,19 @@ fun MainScreen(
                             onClick = viewModel::onLockButtonClicked,
                         )
                     }
+                    TextButton(onClick = viewModel::onVoiceBridgeButtonClicked) {
+                        Text(stringResource(R.string.voice_bridge_toolbar_button))
+                    }
+                    val currentLanguage = LocalConfiguration.current.locales[0]?.language ?: ""
+                    TextButton(onClick = viewModel::onToggleChineseEnglishClicked) {
+                        Text(if (currentLanguage.equals("zh", ignoreCase = true)) "EN" else "中文")
+                    }
                     MainMenu(
                         isInSyncReplaceMode = viewState.isInSyncReplaceMode,
                         onCategoriesButtonClicked = viewModel::onCategoriesButtonClicked,
                         onVariablesButtonClicked = viewModel::onVariablesButtonClicked,
                         onWorkingDirectoriesClicked = viewModel::onWorkingDirectoriesClicked,
+                        onFloatingOverlayButtonClicked = viewModel::onFloatingOverlayButtonClicked,
                         onImportExportButtonClicked = viewModel::onImportExportButtonClicked,
                         onTroubleShootingButtonClicked = viewModel::onTroubleShootingButtonClicked,
                         onSettingsButtonClicked = viewModel::onSettingsButtonClicked,

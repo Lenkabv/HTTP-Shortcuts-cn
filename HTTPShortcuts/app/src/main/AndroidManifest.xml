@@ -12,8 +12,10 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Needed for checking the current wi-fi SSID, and for the `getLocation()` scripting function -->
@@ -153,6 +155,14 @@
         <activity
             android:name=".activities.response.DisplayResponseActivity"
             android:configChanges="orientation|screenSize" />
+
+        <activity
+            android:name=".floatingoverlay.VoiceBridgeWebActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:exported="false"
+            android:label="@string/voice_bridge_title"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".activities.misc.share.ShareActivity"
@@ -320,6 +330,15 @@
             android:name=".activities.execute.ExecutionService"
             android:exported="false"
             android:foregroundServiceType="shortService" />
+
+        <service
+            android:name=".floatingoverlay.FloatingOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-controlled floating shortcut buttons overlay" />
+        </service>
 
         <service
             android:name=".controls.ControlsService"

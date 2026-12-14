@@ -35,6 +35,7 @@ sealed class ShortcutListDialogState {
         val shortcutName: String,
         val isPending: Boolean,
         val isHidden: Boolean,
+        val isPinnedToFloatingBall: Boolean,
     ) : ShortcutListDialogState()
 
     @Stable

@@ -129,6 +129,7 @@ fun ShortcutListContent(
         isInSyncReplaceMode = isInSyncReplaceMode,
         onPlaceOnHomeScreenOptionSelected = viewModel::onPlaceOnHomeScreenOptionSelected,
         onInstallAsAppOptionSelected = viewModel::onInstallAsAppOptionSelected,
+        onPinFloatingBallOptionSelected = viewModel::onPinFloatingBallOptionSelected,
         onExecuteOptionSelected = viewModel::onExecuteOptionSelected,
         onCancelPendingExecutionOptionSelected = viewModel::onCancelPendingExecutionOptionSelected,
         onEditOptionSelected = viewModel::onEditOptionSelected,

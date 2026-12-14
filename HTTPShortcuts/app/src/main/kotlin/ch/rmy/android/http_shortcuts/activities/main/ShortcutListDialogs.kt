@@ -42,6 +42,7 @@ fun ShortcutListDialogs(
     isInSyncReplaceMode: Boolean,
     onPlaceOnHomeScreenOptionSelected: () -> Unit,
     onInstallAsAppOptionSelected: () -> Unit,
+    onPinFloatingBallOptionSelected: () -> Unit,
     onExecuteOptionSelected: () -> Unit,
     onCancelPendingExecutionOptionSelected: () -> Unit,
     onEditOptionSelected: () -> Unit,
@@ -106,8 +107,10 @@ fun ShortcutListDialogs(
                 isInSyncReplaceMode = isInSyncReplaceMode,
                 isPending = dialogState.isPending,
                 isHidden = dialogState.isHidden,
+                isPinnedToFloatingBall = dialogState.isPinnedToFloatingBall,
                 onPlaceOnHomeScreenOptionSelected = onPlaceOnHomeScreenOptionSelected,
                 onInstallAsAppOptionSelected = onInstallAsAppOptionSelected,
+                onPinFloatingBallOptionSelected = onPinFloatingBallOptionSelected,
                 onExecuteOptionSelected = onExecuteOptionSelected,
                 onCancelPendingExecutionOptionSelected = onCancelPendingExecutionOptionSelected,
                 onEditOptionSelected = onEditOptionSelected,
@@ -313,8 +316,10 @@ private fun ContextMenuDialog(
     isInSyncReplaceMode: Boolean,
     isPending: Boolean,
     isHidden: Boolean,
+    isPinnedToFloatingBall: Boolean,
     onPlaceOnHomeScreenOptionSelected: () -> Unit,
     onInstallAsAppOptionSelected: () -> Unit,
+    onPinFloatingBallOptionSelected: () -> Unit,
     onExecuteOptionSelected: () -> Unit,
     onCancelPendingExecutionOptionSelected: () -> Unit,
     onEditOptionSelected: () -> Unit,
@@ -342,6 +347,18 @@ private fun ContextMenuDialog(
             label = stringResource(R.string.action_install_as_app),
             icon = painterResource(R.drawable.outline_touch_app_24),
             onClick = onInstallAsAppOptionSelected,
+        )
+        SelectDialogEntry(
+            horizontalPadding = horizontalPadding,
+            label = stringResource(
+                if (isPinnedToFloatingBall) {
+                    R.string.action_unpin_floating_ball
+                } else {
+                    R.string.action_pin_floating_ball
+                },
+            ),
+            icon = painterResource(R.drawable.outline_layers_24),
+            onClick = onPinFloatingBallOptionSelected,
         )
         SelectDialogEntry(
             horizontalPadding = horizontalPadding,

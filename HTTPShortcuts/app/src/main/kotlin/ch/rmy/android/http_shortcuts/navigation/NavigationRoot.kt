@@ -49,6 +49,7 @@ import ch.rmy.android.http_shortcuts.activities.variables.GlobalVariablesScreen
 import ch.rmy.android.http_shortcuts.activities.variables.editor.GlobalVariableEditorScreen
 import ch.rmy.android.http_shortcuts.activities.variablewidget.VariableWidgetSettingsScreen
 import ch.rmy.android.http_shortcuts.activities.workingdirectories.WorkingDirectoriesScreen
+import ch.rmy.android.http_shortcuts.floatingoverlay.FloatingOverlayScreen
 import ch.rmy.android.http_shortcuts.widget.WidgetsUtil
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.mapNotNull
@@ -184,6 +185,10 @@ fun NavigationRoot(navController: NavHostController, intentFlow: Flow<Intent>) {
 
         composable(NavigationDestination.Settings) {
             SettingsScreen()
+        }
+
+        composable(NavigationDestination.FloatingOverlay) {
+            FloatingOverlayScreen()
         }
 
         composable(NavigationDestination.TypePicker) { backStackEntry ->

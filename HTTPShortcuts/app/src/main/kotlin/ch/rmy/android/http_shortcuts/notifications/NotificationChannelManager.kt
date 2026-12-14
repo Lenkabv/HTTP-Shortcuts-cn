@@ -31,5 +31,10 @@ constructor(
             context.getString(R.string.notification_channel_shortcut_result_title),
             NotificationManager.IMPORTANCE_DEFAULT,
         ),
+        NotificationChannel(
+            NotificationChannelIds.FLOATING_OVERLAY,
+            context.getString(R.string.notification_channel_floating_overlay_title),
+            NotificationManager.IMPORTANCE_LOW,
+        ),
     )
 }

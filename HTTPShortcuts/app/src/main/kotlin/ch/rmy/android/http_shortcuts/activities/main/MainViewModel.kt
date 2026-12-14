@@ -42,6 +42,9 @@ import ch.rmy.android.http_shortcuts.data.settings.UserPreferences
 import ch.rmy.android.http_shortcuts.extensions.toShortcutPlaceholder
 import ch.rmy.android.http_shortcuts.icons.ShortcutIcon
 import ch.rmy.android.http_shortcuts.navigation.NavigationArgStore
+import ch.rmy.android.http_shortcuts.floatingoverlay.FloatingOverlayController
+import ch.rmy.android.http_shortcuts.floatingoverlay.FloatingOverlayStore
+import ch.rmy.android.http_shortcuts.floatingoverlay.FloatingOverlayUtils
 import ch.rmy.android.http_shortcuts.navigation.NavigationDestination
 import ch.rmy.android.http_shortcuts.scheduling.ExecutionScheduler
 import ch.rmy.android.http_shortcuts.shell_apk.ShellApkBuilder
@@ -52,6 +55,7 @@ import ch.rmy.android.http_shortcuts.utils.AppOverlayUtil
 import ch.rmy.android.http_shortcuts.utils.IntentUtil
 import ch.rmy.android.http_shortcuts.utils.LauncherShortcutManager
 import ch.rmy.android.http_shortcuts.utils.LauncherShortcutUpdater
+import ch.rmy.android.http_shortcuts.utils.LocaleHelper
 import ch.rmy.android.http_shortcuts.utils.ShortcutUpdateWorker
 import ch.rmy.android.http_shortcuts.utils.VersionUtil
 import ch.rmy.android.http_shortcuts.variables.VariablePlaceholderProvider
@@ -109,6 +113,9 @@ constructor(
     private val shortcutUpdateWorkerStarter: ShortcutUpdateWorker.Starter,
     private val shellApkBuilder: ShellApkBuilder,
     private val syncScheduler: SyncScheduler,
+    private val localeHelper: LocaleHelper,
+    private val floatingOverlayController: FloatingOverlayController,
+    private val floatingOverlayStore: FloatingOverlayStore,
 ) : BaseViewModel<MainViewModel.InitData, MainViewState>(application) {
 
     private lateinit var categories: List<Category>
@@ -428,6 +435,30 @@ constructor(
     fun onWorkingDirectoriesClicked() = runAction {
         logInfo("Working directories button clicked")
         navigate(NavigationDestination.WorkingDirectories.buildRequest())
+    }
+
+    fun onFloatingOverlayButtonClicked() = runAction {
+        logInfo("Floating overlay button clicked")
+        navigate(NavigationDestination.FloatingOverlay)
+    }
+
+    fun onVoiceBridgeButtonClicked() = runAction {
+        val url = floatingOverlayStore.getConfig().voiceBridgeUrl.ifBlank {
+            val urls = withContext(Dispatchers.IO) {
+                shortcutRepository.getShortcuts().map { it.url }
+            }
+            FloatingOverlayUtils.inferVoiceBridgeUrl(urls).orEmpty()
+        }
+        emitEvent(MainEvent.OpenVoiceBridge(url))
+    }
+
+    fun onToggleChineseEnglishClicked() = runAction {
+        val targetLanguage = FloatingOverlayUtils.nextChineseEnglishLocaleSpec(userPreferences.language)
+        userPreferences.language = targetLanguage
+        withContext(Dispatchers.Main) {
+            localeHelper.applyLocale(targetLanguage)
+        }
+        floatingOverlayController.syncServiceWithConfig()
     }
 
     fun onToolbarTitleClicked() = runAction {

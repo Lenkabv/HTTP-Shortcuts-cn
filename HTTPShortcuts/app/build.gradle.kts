@@ -58,8 +58,10 @@ extensions.configure<ApplicationExtension> {
         testInstrumentationRunnerArguments["package"] = "ch.rmy.android.http_shortcuts"
         vectorDrawables.useSupportLibrary = true
 
-        ndk {
-            abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+        if (isBuildingBundle) {
+            ndk {
+                abiFilters.add("arm64-v8a")
+            }
         }
     }
 
@@ -147,8 +149,8 @@ extensions.configure<ApplicationExtension> {
         abi {
             isEnable = !isBuildingBundle
             reset()
-            include("x86", "x86_64", "armeabi-v7a", "arm64-v8a")
-            isUniversalApk = true
+            include("arm64-v8a")
+            isUniversalApk = false
         }
     }
 

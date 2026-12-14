@@ -46,8 +46,11 @@ import ch.rmy.android.http_shortcuts.data.models.Section
 import ch.rmy.android.http_shortcuts.data.models.Shortcut
 import ch.rmy.android.http_shortcuts.data.settings.DeviceLocalPreferences
 import ch.rmy.android.http_shortcuts.data.settings.UserPreferences
+import ch.rmy.android.http_shortcuts.extensions.getSafeName
 import ch.rmy.android.http_shortcuts.extensions.ids
 import ch.rmy.android.http_shortcuts.extensions.toShortcutPlaceholder
+import ch.rmy.android.http_shortcuts.floatingoverlay.FloatingOverlayController
+import ch.rmy.android.http_shortcuts.floatingoverlay.FloatingOverlayStore
 import ch.rmy.android.http_shortcuts.icons.ShortcutIcon
 import ch.rmy.android.http_shortcuts.import_export.CurlExporter
 import ch.rmy.android.http_shortcuts.import_export.ExportFormat
@@ -104,6 +107,8 @@ constructor(
     private val shortcutUpdateWorkerStarter: ShortcutUpdateWorker.Starter,
     private val syncScheduler: SyncScheduler,
     private val cleanUpDeletedShortcuts: CleanUpDeletedShortcutsUseCase,
+    private val floatingOverlayStore: FloatingOverlayStore,
+    private val floatingOverlayController: FloatingOverlayController,
 ) : BaseViewModel<ShortcutListViewModel.InitData, ShortcutListViewState>(application) {
 
     private lateinit var category: Category
@@ -275,6 +280,7 @@ constructor(
                 shortcutName = shortcut.name,
                 isPending = pendingShortcuts.any { it.shortcutId == shortcut.id },
                 isHidden = shortcut.hidden,
+                isPinnedToFloatingBall = floatingOverlayStore.isPinned(shortcut.id),
             ),
         )
     }
@@ -324,6 +330,22 @@ constructor(
         val shortcutId = activeShortcutId ?: skipAction()
         val shortcut = getShortcutById(shortcutId) ?: skipAction()
         emitEvent(ShortcutListEvent.InstallShortcutAsApp(shortcut.toShortcutPlaceholder()))
+    }
+
+    fun onPinFloatingBallOptionSelected() = runAction {
+        updateDialogState(null)
+        val shortcutId = activeShortcutId ?: skipAction()
+        val shortcut = getShortcutById(shortcutId) ?: skipAction()
+        val shortcutName = shortcut.getSafeName(context)
+        if (floatingOverlayStore.isPinned(shortcutId)) {
+            floatingOverlayStore.unpinShortcut(shortcutId)
+            floatingOverlayController.syncServiceWithConfig()
+            showSnackbar(StringResLocalizable(R.string.message_unpinned_floating_ball, shortcutName))
+        } else {
+            floatingOverlayStore.pinShortcut(shortcut)
+            floatingOverlayController.syncServiceWithConfig()
+            showSnackbar(StringResLocalizable(R.string.message_pinned_floating_ball, shortcutName))
+        }
     }
 
     fun onExecuteOptionSelected() = runAction {

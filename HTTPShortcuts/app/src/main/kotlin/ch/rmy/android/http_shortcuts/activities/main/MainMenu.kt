@@ -13,6 +13,7 @@ fun MainMenu(
     onCategoriesButtonClicked: () -> Unit,
     onVariablesButtonClicked: () -> Unit,
     onWorkingDirectoriesClicked: () -> Unit,
+    onFloatingOverlayButtonClicked: () -> Unit,
     onImportExportButtonClicked: () -> Unit,
     onTroubleShootingButtonClicked: () -> Unit,
     onSettingsButtonClicked: () -> Unit,
@@ -36,6 +37,11 @@ fun MainMenu(
             title = stringResource(R.string.menu_action_working_directories),
             icon = painterResource(R.drawable.outline_folder_24),
             onClick = onWorkingDirectoriesClicked,
+        )
+        MenuItem(
+            title = stringResource(R.string.menu_action_floating_overlay),
+            icon = painterResource(R.drawable.outline_layers_24),
+            onClick = onFloatingOverlayButtonClicked,
         )
         MenuItem(
             title = stringResource(R.string.title_import_export),

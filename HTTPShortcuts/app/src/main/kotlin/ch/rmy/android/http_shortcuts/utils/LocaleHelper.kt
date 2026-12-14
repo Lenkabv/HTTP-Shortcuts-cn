@@ -2,6 +2,7 @@ package ch.rmy.android.http_shortcuts.utils
 
 import android.app.LocaleManager
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.getSystemService
@@ -25,8 +26,10 @@ constructor(
                 .get(0)
                 .let { locale ->
                     if (locale?.language != storedPreferredLanguage?.split('-')?.first()) {
-                        userPreferences.language = locale?.language.runIfNotNull(locale?.country) {
-                            plus("-$it")
+                        userPreferences.language = locale?.language.runIfNotNull(
+                            locale?.country?.takeIf { it.isNotEmpty() },
+                        ) {
+                            plus("-r$it")
                         }
                     }
                 }
@@ -38,6 +41,16 @@ constructor(
         val preferredLocale = locale
             ?.let(::getLocale)
         setLocale(preferredLocale)
+    }
+
+    fun createLocalizedContext(baseContext: Context): Context {
+        val preferredLocale = userPreferences.language
+            ?.let(::getLocale)
+            ?: return baseContext
+        val config = Configuration(baseContext.resources.configuration).apply {
+            setLocale(preferredLocale)
+        }
+        return baseContext.createConfigurationContext(config)
     }
 
     private fun setLocale(locale: Locale?) {

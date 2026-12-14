@@ -275,6 +275,10 @@ sealed interface NavigationDestination {
         override val path = "settings"
     }
 
+    object FloatingOverlay : NoArgNavigationDestination {
+        override val path = "floatingOverlay"
+    }
+
     object TypePicker : NavigationDestination {
         private const val ARG_CATEGORY_ID = "categoryId"
 
