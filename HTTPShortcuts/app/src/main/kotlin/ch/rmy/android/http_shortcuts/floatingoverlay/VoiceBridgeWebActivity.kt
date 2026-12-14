@@ -8,8 +8,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.net.http.SslError
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.JavascriptInterface
+import android.webkit.SslErrorHandler
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -59,10 +61,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -102,6 +106,7 @@ class VoiceBridgeWebActivity : BaseComposeActivity() {
     lateinit var shortcutRepository: ShortcutRepository
 
     private var activeUrlState by mutableStateOf("")
+    private var intentUrlPinState by mutableStateOf("")
     private var customTitleState by mutableStateOf("")
     private var isBuiltInTargetState by mutableStateOf(true)
     private var needsInitialUrlResolution by mutableStateOf(false)
@@ -127,10 +132,35 @@ class VoiceBridgeWebActivity : BaseComposeActivity() {
 
     private fun applyIntent(intent: Intent?) {
         val rawUrl = intent?.getStringExtra(EXTRA_URL).orEmpty()
-        activeUrlState = FloatingOverlayUtils.normalizeWebUrl(rawUrl)
+        val normalized = FloatingOverlayUtils.normalizeWebUrl(rawUrl)
+        val extractedPin = FloatingOverlayUtils.extractPinFromUrl(normalized)
+        activeUrlState = FloatingOverlayUtils.stripPinFromUrl(normalized)
+        intentUrlPinState = extractedPin
         customTitleState = intent?.getStringExtra(EXTRA_TITLE).orEmpty()
         isBuiltInTargetState = intent?.getBooleanExtra(EXTRA_IS_BUILT_IN, true) ?: true
+        if (extractedPin.isNotEmpty() && isBuiltInTargetState) {
+            floatingOverlayStore.setVoiceBridgeCertSha256(extractedPin)
+        }
         needsInitialUrlResolution = activeUrlState.isBlank()
+    }
+
+    private fun resolveEffectiveCertPin(targetUrl: String = activeUrlState): String {
+        val urlPin = FloatingOverlayUtils.extractPinFromUrl(targetUrl)
+        if (urlPin.isNotEmpty()) {
+            return urlPin
+        }
+        if (intentUrlPinState.isNotEmpty()) {
+            return intentUrlPinState
+        }
+        val cfg = floatingOverlayStore.getConfig()
+        return if (
+            isBuiltInTargetState ||
+            FloatingOverlayUtils.looksLikeVoiceBridgeUrl(targetUrl, cfg.voiceBridgeUrl)
+        ) {
+            cfg.voiceBridgeCertSha256
+        } else {
+            ""
+        }
     }
 
     @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -145,7 +175,13 @@ class VoiceBridgeWebActivity : BaseComposeActivity() {
                     }
                 }
                 if (resolved.isNotBlank()) {
-                    activeUrlState = FloatingOverlayUtils.normalizeWebUrl(resolved)
+                    val normalized = FloatingOverlayUtils.normalizeWebUrl(resolved)
+                    val pin = FloatingOverlayUtils.extractPinFromUrl(normalized)
+                    if (pin.isNotEmpty()) {
+                        intentUrlPinState = pin
+                        floatingOverlayStore.setVoiceBridgeCertSha256(pin)
+                    }
+                    activeUrlState = FloatingOverlayUtils.stripPinFromUrl(normalized)
                 }
                 needsInitialUrlResolution = false
             }
@@ -187,9 +223,29 @@ class VoiceBridgeWebActivity : BaseComposeActivity() {
             webViewRef?.goBack()
         }
 
+        val configState by floatingOverlayStore.config.collectAsState()
         val activeUrl = activeUrlState
+        val effectivePin = intentUrlPinState
+            .ifBlank { FloatingOverlayUtils.extractPinFromUrl(activeUrl) }
+            .ifBlank {
+                if (
+                    isBuiltInTargetState ||
+                    FloatingOverlayUtils.looksLikeVoiceBridgeUrl(activeUrl, configState.voiceBridgeUrl)
+                ) {
+                    configState.voiceBridgeCertSha256
+                } else {
+                    ""
+                }
+            }
         val titleText = customTitleState.ifBlank { stringResource(R.string.voice_bridge_title) }
-        val subtitleText = FloatingOverlayUtils.extractHostLabel(activeUrl)
+        val hostLabel = FloatingOverlayUtils.extractHostLabel(activeUrl)
+        val subtitleText = hostLabel?.let { host ->
+            if (activeUrl.startsWith("https://", ignoreCase = true) && effectivePin.isNotEmpty()) {
+                "🔒 $host"
+            } else {
+                host
+            }
+        }
         val isDark = isSystemInDarkTheme()
         val pageBgColor = if (isDark) Color(0xFF0F172A) else Color(0xFFF4F6F9)
         val pageBgColorInt = if (isDark) 0xFF0F172A.toInt() else 0xFFF4F6F9.toInt()
@@ -277,17 +333,25 @@ class VoiceBridgeWebActivity : BaseComposeActivity() {
                         onSaveUrl = { input ->
                             val normalized = FloatingOverlayUtils.normalizeWebUrl(input)
                             if (normalized.isNotBlank()) {
+                                val pin = FloatingOverlayUtils.extractPinFromUrl(normalized)
+                                val stripped = FloatingOverlayUtils.stripPinFromUrl(normalized)
                                 if (isBuiltInTargetState) {
                                     floatingOverlayStore.setVoiceBridgeUrl(normalized)
+                                } else if (pin.isNotEmpty()) {
+                                    floatingOverlayStore.setVoiceBridgeCertSha256(pin)
+                                }
+                                if (pin.isNotEmpty()) {
+                                    intentUrlPinState = pin
                                 }
                                 loadError = null
-                                activeUrlState = normalized
+                                activeUrlState = stripped
                             }
                         },
                     )
                 } else {
                     VoiceBridgeWebContent(
                         url = activeUrl,
+                        pinnedCertSha256 = effectivePin,
                         reloadNonce = reloadNonce,
                         loadingProgress = loadingProgress,
                         loadError = loadError,
@@ -408,11 +472,18 @@ class VoiceBridgeWebActivity : BaseComposeActivity() {
                         onClick = {
                             val normalized = FloatingOverlayUtils.normalizeWebUrl(urlInput)
                             if (normalized.isNotBlank()) {
+                                val pin = FloatingOverlayUtils.extractPinFromUrl(normalized)
+                                val stripped = FloatingOverlayUtils.stripPinFromUrl(normalized)
                                 if (isBuiltInTargetState) {
                                     floatingOverlayStore.setVoiceBridgeUrl(normalized)
+                                } else if (pin.isNotEmpty()) {
+                                    floatingOverlayStore.setVoiceBridgeCertSha256(pin)
+                                }
+                                if (pin.isNotEmpty()) {
+                                    intentUrlPinState = pin
                                 }
                                 loadError = null
-                                activeUrlState = normalized
+                                activeUrlState = stripped
                                 reloadNonce++
                             }
                             showUrlDialog = false
@@ -434,12 +505,14 @@ class VoiceBridgeWebActivity : BaseComposeActivity() {
         lifecycleScope.launch {
             onDownloadState(fileName, "progress", "0%")
             val customUri = floatingOverlayStore.getConfig().phoneSaveDirUri
+            val pinnedSha256 = resolveEffectiveCertPin(url)
             val result = VoiceBridgeFileManager.downloadToPhone(
                 context = this@VoiceBridgeWebActivity,
                 url = url,
                 fileName = fileName,
                 isApk = isApk,
                 customTreeUri = customUri,
+                pinnedCertSha256 = pinnedSha256,
                 onProgress = { pct ->
                     onDownloadState(fileName, "progress", "$pct%")
                 },
@@ -594,6 +667,7 @@ private fun EmptyVoiceBridgeSetup(
 @Composable
 private fun VoiceBridgeWebContent(
     url: String,
+    pinnedCertSha256: String,
     reloadNonce: Int,
     loadingProgress: Int,
     loadError: String?,
@@ -608,6 +682,7 @@ private fun VoiceBridgeWebContent(
     onRetry: () -> Unit,
     onEditUrl: () -> Unit,
 ) {
+    val latestPinnedSha256 by rememberUpdatedState(pinnedCertSha256)
     val webView = rememberWebView { context, _ ->
         WebView(context).apply {
             layoutParams = android.view.ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
@@ -672,6 +747,28 @@ private fun VoiceBridgeWebContent(
                         val desc = error.description?.toString()?.takeIf { it.isNotBlank() } ?: "Error ${error.errorCode}"
                         onLoadErrorChanged(desc)
                     }
+                }
+
+                override fun onReceivedSslError(
+                    view: WebView,
+                    handler: SslErrorHandler,
+                    error: SslError,
+                ) {
+                    val expectedPin = latestPinnedSha256
+                    if (VoiceBridgeTlsHelper.matchesPinnedFingerprint(error.certificate, expectedPin)) {
+                        handler.proceed()
+                        return
+                    }
+                    handler.cancel()
+                    val actualShort = VoiceBridgeTlsHelper.extractX509Certificate(error.certificate)
+                        ?.let { VoiceBridgeTlsHelper.computeCertSha256Hex(it) }
+                        ?.let { FloatingOverlayUtils.formatCertSha256Short(it) }
+                    val msg = when {
+                        expectedPin.isBlank() -> view.context.getString(R.string.voice_bridge_ssl_error_no_pin)
+                        actualShort != null -> view.context.getString(R.string.voice_bridge_ssl_error_mismatch, actualShort)
+                        else -> view.context.getString(R.string.voice_bridge_ssl_error_invalid_cert)
+                    }
+                    onLoadErrorChanged(msg)
                 }
             }
         }

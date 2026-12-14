@@ -330,6 +330,22 @@ fun FloatingOverlayScreen() {
                     onClick = viewModel::onOpenVoiceBridgeUrlDialog,
                 )
 
+                val pinSubtitle = if (viewState.voiceBridgeCertSha256.isNotBlank()) {
+                    stringResource(
+                        R.string.voice_bridge_cert_pin_configured_subtitle,
+                        FloatingOverlayUtils.formatCertSha256Short(viewState.voiceBridgeCertSha256),
+                    )
+                } else {
+                    stringResource(R.string.voice_bridge_cert_pin_empty_subtitle)
+                }
+
+                SettingsButton(
+                    icon = painterResource(R.drawable.outline_lock_24),
+                    title = stringResource(R.string.voice_bridge_cert_pin_title),
+                    subtitle = pinSubtitle,
+                    onClick = viewModel::onOpenCertPinDialog,
+                )
+
                 SettingsButton(
                     icon = painterResource(R.drawable.outline_folder_24),
                     title = stringResource(R.string.voice_bridge_save_dir_title),
@@ -542,6 +558,60 @@ fun FloatingOverlayScreen() {
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.onSaveVoiceBridgeUrl(urlInput) }) {
+                    Text(stringResource(R.string.dialog_ok))
+                }
+            },
+        )
+    }
+
+    if (state?.showCertPinDialog == true) {
+        var pinInput by remember(state.voiceBridgeCertSha256) {
+            mutableStateOf(state.voiceBridgeCertSha256)
+        }
+        val normalizedPreview = FloatingOverlayUtils.normalizeCertSha256(pinInput)
+        val hasInvalidInput = pinInput.isNotBlank() && normalizedPreview.isEmpty()
+        AlertDialog(
+            onDismissRequest = viewModel::onDismissCertPinDialog,
+            title = { Text(stringResource(R.string.voice_bridge_cert_pin_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.SMALL)) {
+                    Text(
+                        text = stringResource(R.string.voice_bridge_cert_pin_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = pinInput,
+                        onValueChange = { pinInput = it },
+                        label = { Text(stringResource(R.string.voice_bridge_cert_pin_input_label)) },
+                        isError = hasInvalidInput,
+                        supportingText = if (hasInvalidInput) {
+                            { Text(stringResource(R.string.voice_bridge_cert_pin_invalid)) }
+                        } else {
+                            null
+                        },
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (state.voiceBridgeCertSha256.isNotBlank()) {
+                        TextButton(onClick = { viewModel.onSaveCertPin("") }) {
+                            Text(stringResource(R.string.voice_bridge_cert_pin_clear))
+                        }
+                    }
+                    TextButton(onClick = viewModel::onDismissCertPinDialog) {
+                        Text(stringResource(R.string.dialog_cancel))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !hasInvalidInput,
+                    onClick = { viewModel.onSaveCertPin(pinInput) },
+                ) {
                     Text(stringResource(R.string.dialog_ok))
                 }
             },

@@ -37,9 +37,20 @@ constructor(
         _config.value.items.any { it.shortcutId == shortcutId }
 
     fun setVoiceBridgeUrl(url: String) {
-        val normalized = FloatingOverlayUtils.normalizeWebUrl(url)
+        val extractedPin = FloatingOverlayUtils.extractPinFromUrl(url)
+        val normalized = FloatingOverlayUtils.stripPinFromUrl(FloatingOverlayUtils.normalizeWebUrl(url))
         updateConfig { current ->
-            current.copy(voiceBridgeUrl = normalized)
+            current.copy(
+                voiceBridgeUrl = normalized,
+                voiceBridgeCertSha256 = if (extractedPin.isNotEmpty()) extractedPin else current.voiceBridgeCertSha256,
+            )
+        }
+    }
+
+    fun setVoiceBridgeCertSha256(raw: String) {
+        val normalizedPin = FloatingOverlayUtils.normalizeCertSha256(raw)
+        updateConfig { current ->
+            current.copy(voiceBridgeCertSha256 = normalizedPin)
         }
     }
 
@@ -206,7 +217,8 @@ constructor(
             ballAlpha = config.ballAlpha.coerceIn(0.25f, 1.0f),
             hubLabel = (config.hubLabel ?: "⚡").ifBlank { "⚡" },
             hubYFraction = config.hubYFraction.coerceIn(0.05f, 0.92f),
-            voiceBridgeUrl = FloatingOverlayUtils.normalizeWebUrl(config.voiceBridgeUrl ?: ""),
+            voiceBridgeUrl = FloatingOverlayUtils.stripPinFromUrl(FloatingOverlayUtils.normalizeWebUrl(config.voiceBridgeUrl ?: "")),
+            voiceBridgeCertSha256 = FloatingOverlayUtils.normalizeCertSha256(config.voiceBridgeCertSha256 ?: ""),
             phoneSaveDirUri = (config.phoneSaveDirUri ?: "").trim(),
             phoneSaveDirLabel = (config.phoneSaveDirLabel ?: "").trim(),
             items = sanitizedItems,

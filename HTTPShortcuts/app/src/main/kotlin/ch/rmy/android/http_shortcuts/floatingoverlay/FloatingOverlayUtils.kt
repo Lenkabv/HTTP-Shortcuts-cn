@@ -2,6 +2,7 @@ package ch.rmy.android.http_shortcuts.floatingoverlay
 
 import com.google.gson.JsonParser
 import java.net.URI
+import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Locale
@@ -273,6 +274,124 @@ object FloatingOverlayUtils {
         } else {
             "zh-rCN"
         }
+
+    fun normalizeCertSha256(raw: String): String {
+        var cleaned = raw.trim()
+        if (cleaned.startsWith("sha256:", ignoreCase = true)) {
+            cleaned = cleaned.substring(7)
+        } else if (cleaned.startsWith("sha-256:", ignoreCase = true)) {
+            cleaned = cleaned.substring(8)
+        }
+        cleaned = cleaned
+            .replace(":", "")
+            .replace("-", "")
+            .replace(Regex("\\s+"), "")
+            .uppercase(Locale.US)
+        return if (Regex("^[0-9A-F]{64}$").matches(cleaned)) cleaned else ""
+    }
+
+    fun extractPinFromUrl(rawUrl: String): String {
+        val basePart = rawUrl.substringBefore('#')
+        val queryIndex = basePart.indexOf('?')
+        if (queryIndex < 0) {
+            return ""
+        }
+        val queryPart = basePart.substring(queryIndex + 1)
+        for (param in queryPart.split('&')) {
+            if (param.isEmpty()) continue
+            val eqIndex = param.indexOf('=')
+            if (eqIndex <= 0) continue
+            val key = param.substring(0, eqIndex).trim().lowercase(Locale.US)
+            if (key == "pin" || key == "cert_sha256") {
+                val rawVal = param.substring(eqIndex + 1)
+                val decoded = try {
+                    URLDecoder.decode(rawVal, StandardCharsets.UTF_8.name())
+                } catch (_: Exception) {
+                    rawVal
+                }
+                val normalized = normalizeCertSha256(decoded)
+                if (normalized.isNotEmpty()) {
+                    return normalized
+                }
+            }
+        }
+        return ""
+    }
+
+    fun stripPinFromUrl(rawUrl: String): String {
+        val hashIndex = rawUrl.indexOf('#')
+        val basePart = if (hashIndex >= 0) rawUrl.substring(0, hashIndex) else rawUrl
+        val fragmentPart = if (hashIndex >= 0) rawUrl.substring(hashIndex) else ""
+
+        val queryIndex = basePart.indexOf('?')
+        if (queryIndex < 0) {
+            return rawUrl
+        }
+        val pathPart = basePart.substring(0, queryIndex)
+        val queryPart = basePart.substring(queryIndex + 1)
+        val remaining = queryPart.split('&')
+            .filter { it.isNotEmpty() }
+            .filterNot { param ->
+                val eqIndex = param.indexOf('=')
+                val key = (if (eqIndex >= 0) param.substring(0, eqIndex) else param).trim().lowercase(Locale.US)
+                key == "pin" || key == "cert_sha256"
+            }
+        return if (remaining.isEmpty()) {
+            "$pathPart$fragmentPart"
+        } else {
+            "$pathPart?${remaining.joinToString("&")}$fragmentPart"
+        }
+    }
+
+    fun formatCertSha256Short(hex: String): String {
+        val normalized = normalizeCertSha256(hex)
+        if (normalized.isEmpty()) {
+            return ""
+        }
+        return "${normalized.substring(0, 4)}:${normalized.substring(4, 8)}:…:${normalized.substring(60, 64)}"
+    }
+
+    fun hexToBytes(hex: String): ByteArray? {
+        val normalized = normalizeCertSha256(hex)
+        if (normalized.isEmpty()) {
+            return null
+        }
+        return ByteArray(32) { idx ->
+            val pos = idx * 2
+            normalized.substring(pos, pos + 2).toInt(16).toByte()
+        }
+    }
+
+    fun looksLikeVoiceBridgeUrl(rawUrl: String, configuredBridgeUrl: String = ""): Boolean {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) return false
+        val uri = try {
+            URI(trimmed)
+        } catch (_: Exception) {
+            return false
+        }
+        val configuredHost = try {
+            val normalizedConfigured = normalizeWebUrl(configuredBridgeUrl)
+            if (normalizedConfigured.isNotEmpty()) URI(normalizedConfigured).host?.lowercase(Locale.US) else null
+        } catch (_: Exception) {
+            null
+        }
+        val targetHost = uri.host?.lowercase(Locale.US)
+        if (!configuredHost.isNullOrBlank() && configuredHost == targetHost) {
+            return true
+        }
+        val lowerPath = (uri.rawPath ?: "").lowercase(Locale.US)
+        val lowerQuery = (uri.rawQuery ?: "").lowercase(Locale.US)
+        return lowerPath.contains("/api/screen") ||
+            lowerPath.contains("/api/quick/") ||
+            lowerPath.contains("/api/type") ||
+            lowerPath.contains("/api/ping") ||
+            lowerPath.contains("/api/action") ||
+            lowerPath.contains("/api/transfer/") ||
+            lowerPath == "/viewer" ||
+            uri.port == 8765 ||
+            lowerQuery.contains("token=")
+    }
 
     fun normalizeQuickLanguageSelection(languageSpec: String?): String? {
         val spec = languageSpec?.trim()?.takeIf { it.isNotEmpty() && it != "default" } ?: return null

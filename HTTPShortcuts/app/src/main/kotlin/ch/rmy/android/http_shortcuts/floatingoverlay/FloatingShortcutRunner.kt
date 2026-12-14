@@ -20,6 +20,7 @@ import ch.rmy.android.http_shortcuts.data.domains.shortcuts.ShortcutRepository
 import ch.rmy.android.http_shortcuts.data.domains.variables.GlobalVariableRepository
 import ch.rmy.android.http_shortcuts.data.domains.working_directories.WorkingDirectoryRepository
 import ch.rmy.android.http_shortcuts.data.enums.ResponseSuccessOutput
+import ch.rmy.android.http_shortcuts.data.enums.SecurityPolicy
 import ch.rmy.android.http_shortcuts.data.enums.ShortcutExecutionType
 import ch.rmy.android.http_shortcuts.data.enums.ShortcutTriggerType
 import ch.rmy.android.http_shortcuts.data.models.Shortcut
@@ -65,6 +66,7 @@ constructor(
     private val historyEventLogger: HistoryEventLogger,
     private val executionStarter: ExecutionStarter,
     private val localeHelper: LocaleHelper,
+    private val floatingOverlayStore: FloatingOverlayStore,
 ) {
     sealed interface SilentResult {
         data class Success(val message: String) : SilentResult
@@ -133,14 +135,18 @@ constructor(
                 }
             }
 
+            val variableValues = variableManager.getVariableValues()
+            val resolvedUrl = Variables.rawPlaceholdersToResolvedValues(shortcut.url, variableValues).trim()
+            val effectiveShortcut = applyVoiceBridgePinIfNeeded(shortcut, resolvedUrl)
+
             val response = httpRequester.executeShortcut(
                 context = context,
-                shortcut = shortcut,
+                shortcut = effectiveShortcut,
                 headers = headers,
                 parameters = parameters,
                 storeDirectoryUri = storeDirectoryUri,
                 sessionId = "${shortcut.id}_${newUUID()}",
-                variableValues = variableManager.getVariableValues(),
+                variableValues = variableValues,
                 useCookieJar = shortcut.acceptCookies,
                 certificatePins = certificatePinRepository.getCertificatePins(),
             )
@@ -230,14 +236,18 @@ constructor(
                 dialogHandle = silentDialogHandle,
             )
 
+            val variableValues = variableManager.getVariableValues()
+            val resolvedTargetUrl = Variables.rawPlaceholdersToResolvedValues(effectiveShortcut.url, variableValues).trim()
+            val pinnedShortcut = applyVoiceBridgePinIfNeeded(effectiveShortcut, resolvedTargetUrl)
+
             val response = httpRequester.executeShortcut(
                 context = context,
-                shortcut = effectiveShortcut,
+                shortcut = pinnedShortcut,
                 headers = headers,
                 parameters = parameters,
                 storeDirectoryUri = null,
                 sessionId = "${shortcut.id}_${newUUID()}",
-                variableValues = variableManager.getVariableValues(),
+                variableValues = variableValues,
                 useCookieJar = shortcut.acceptCookies,
                 certificatePins = certificatePinRepository.getCertificatePins(),
             )
@@ -272,6 +282,26 @@ constructor(
                 logException(e)
             }
             ImageResult.Error(buildErrorMessage(shortcutName, e))
+        }
+    }
+
+    private fun applyVoiceBridgePinIfNeeded(shortcut: Shortcut, resolvedUrl: String): Shortcut {
+        if (shortcut.securityPolicy != null || !resolvedUrl.startsWith("https://", ignoreCase = true)) {
+            return shortcut
+        }
+        val urlPin = FloatingOverlayUtils.extractPinFromUrl(resolvedUrl)
+        val pin = urlPin.ifBlank {
+            val cfg = floatingOverlayStore.getConfig()
+            if (FloatingOverlayUtils.looksLikeVoiceBridgeUrl(resolvedUrl, cfg.voiceBridgeUrl)) {
+                cfg.voiceBridgeCertSha256
+            } else {
+                ""
+            }
+        }
+        return if (pin.isNotEmpty()) {
+            shortcut.copy(securityPolicy = SecurityPolicy.FingerprintOnly(pin))
+        } else {
+            shortcut
         }
     }
 

@@ -20,6 +20,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLConnection
+import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -46,6 +47,7 @@ object VoiceBridgeFileManager {
         fileName: String,
         isApk: Boolean,
         customTreeUri: String,
+        pinnedCertSha256: String = "",
         onProgress: (Int) -> Unit,
     ): Result<DownloadOutcome> = withContext(Dispatchers.IO) {
         val safeName = FloatingOverlayUtils.sanitizeDownloadFileName(fileName)
@@ -64,6 +66,12 @@ object VoiceBridgeFileManager {
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                if (this is HttpsURLConnection && pinnedCertSha256.isNotBlank()) {
+                    VoiceBridgeTlsHelper.createPinnedSslConfig(pinnedCertSha256)?.let { pinned ->
+                        sslSocketFactory = pinned.sslSocketFactory
+                        hostnameVerifier = pinned.hostnameVerifier
+                    }
+                }
                 requestMethod = "GET"
                 connectTimeout = 15_000
                 readTimeout = 60_000

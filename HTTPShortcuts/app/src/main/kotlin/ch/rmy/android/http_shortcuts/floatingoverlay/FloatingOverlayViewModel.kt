@@ -101,6 +101,7 @@ constructor(
                 showAddShortcutPicker = showAddShortcutPicker,
                 showQuickActionPicker = showQuickActionPicker,
                 showVoiceBridgeUrlDialog = showVoiceBridgeUrlDialog,
+                showCertPinDialog = showCertPinDialog,
             )
         }
         controller.syncServiceWithConfig()
@@ -159,6 +160,19 @@ constructor(
     fun onSaveVoiceBridgeUrl(url: String) = runAction {
         updateViewState { copy(showVoiceBridgeUrlDialog = false) }
         store.setVoiceBridgeUrl(url)
+    }
+
+    fun onOpenCertPinDialog() = runAction {
+        updateViewState { copy(showCertPinDialog = true) }
+    }
+
+    fun onDismissCertPinDialog() = runAction {
+        updateViewState { copy(showCertPinDialog = false) }
+    }
+
+    fun onSaveCertPin(raw: String) = runAction {
+        updateViewState { copy(showCertPinDialog = false) }
+        store.setVoiceBridgeCertSha256(raw)
     }
 
     fun onPhoneSaveDirPicked(uri: String, label: String) = runAction {
@@ -248,6 +262,7 @@ constructor(
         showAddShortcutPicker: Boolean = false,
         showQuickActionPicker: Boolean = false,
         showVoiceBridgeUrlDialog: Boolean = false,
+        showCertPinDialog: Boolean = false,
     ): FloatingOverlayViewState {
         val shortcutsById = shortcuts.associateBy { it.id }
         val localizedContext = localeHelper.createLocalizedContext(context)
@@ -290,6 +305,7 @@ constructor(
             hubLabel = config.hubLabel,
             imageViewerQuickActionShortcutId = config.imageViewerQuickActionShortcutId,
             voiceBridgeUrl = config.voiceBridgeUrl,
+            voiceBridgeCertSha256 = config.voiceBridgeCertSha256,
             inferredVoiceBridgeUrl = inferredUrl,
             phoneSaveDirUri = config.phoneSaveDirUri,
             phoneSaveDirLabel = config.phoneSaveDirLabel,
@@ -303,6 +319,7 @@ constructor(
             showAddShortcutPicker = showAddShortcutPicker,
             showQuickActionPicker = showQuickActionPicker,
             showVoiceBridgeUrlDialog = showVoiceBridgeUrlDialog,
+            showCertPinDialog = showCertPinDialog,
         )
     }
 }

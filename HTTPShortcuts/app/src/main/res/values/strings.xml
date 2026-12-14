@@ -2243,6 +2243,16 @@
     <string name="voice_bridge_pin_ball">Pin 🎤 Voice Bridge floating ball</string>
     <string name="voice_bridge_pin_ball_summary">Tap floating ball over any app to open Voice Bridge directly</string>
     <string name="voice_bridge_load_error">Failed to load page: %s</string>
+    <string name="voice_bridge_cert_pin_title">HTTPS Certificate Pin (SHA-256)</string>
+    <string name="voice_bridge_cert_pin_configured_subtitle">Pinned: %s</string>
+    <string name="voice_bridge_cert_pin_empty_subtitle">Not set (auto-filled when pasting https://...&amp;pin=...)</string>
+    <string name="voice_bridge_cert_pin_hint">64-char SHA-256 hex fingerprint from PC Voice Bridge. Only certificates matching this fingerprint are trusted over LAN HTTPS.</string>
+    <string name="voice_bridge_cert_pin_input_label">SHA-256 Fingerprint</string>
+    <string name="voice_bridge_cert_pin_invalid">Please enter a valid 64-character hex SHA-256 fingerprint (or clear it)</string>
+    <string name="voice_bridge_cert_pin_clear">Clear</string>
+    <string name="voice_bridge_ssl_error_no_pin">LAN HTTPS certificate rejected: no SHA-256 pin configured yet. Copy the https://...&amp;pin=... URL from PC or set the fingerprint in Floating Ball settings.</string>
+    <string name="voice_bridge_ssl_error_mismatch">Certificate fingerprint mismatch! Server presented %s, refusing untrusted connection.</string>
+    <string name="voice_bridge_ssl_error_invalid_cert">Unable to verify server TLS certificate against pinned SHA-256 fingerprint.</string>
     <string name="voice_bridge_save_dir_title">Phone file save directory</string>
     <string name="voice_bridge_save_dir_default">Download/PhoneVoiceBridge (Default)</string>
     <string name="voice_bridge_save_dir_change">Choose folder</string>

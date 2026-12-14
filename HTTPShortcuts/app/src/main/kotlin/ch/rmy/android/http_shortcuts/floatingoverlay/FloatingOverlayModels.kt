@@ -44,6 +44,7 @@ data class FloatingOverlayConfig(
     val hubYFraction: Float = 0.45f,
     val imageViewerQuickActionShortcutId: ShortcutId? = null,
     val voiceBridgeUrl: String = "",
+    val voiceBridgeCertSha256: String = "",
     val phoneSaveDirUri: String = "",
     val phoneSaveDirLabel: String = "",
     val items: List<FloatingBallItem> = emptyList(),

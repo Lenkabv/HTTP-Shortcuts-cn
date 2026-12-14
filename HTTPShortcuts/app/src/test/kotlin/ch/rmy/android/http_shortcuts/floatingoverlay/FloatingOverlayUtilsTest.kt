@@ -171,4 +171,39 @@ class FloatingOverlayUtilsTest {
         assertNull(FloatingOverlayUtils.normalizeQuickLanguageSelection(null))
         assertNull(FloatingOverlayUtils.normalizeQuickLanguageSelection("default"))
     }
+
+    @Test
+    fun `tls pin normalization, extraction, stripping, and bridge matching work`() {
+        val sampleHex = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+        val formattedWithColons = "sha256:" + sampleHex.chunked(2).joinToString(":").lowercase()
+        assertEquals(sampleHex, FloatingOverlayUtils.normalizeCertSha256(formattedWithColons))
+        assertEquals("", FloatingOverlayUtils.normalizeCertSha256("too-short"))
+        assertEquals("0123:4567:…:CDEF", FloatingOverlayUtils.formatCertSha256Short(sampleHex))
+
+        val bytes = FloatingOverlayUtils.hexToBytes(sampleHex)
+        assertEquals(32, bytes?.size)
+        assertEquals(0x01.toByte(), bytes?.get(0))
+        assertEquals(0xEF.toByte(), bytes?.get(31))
+        assertNull(FloatingOverlayUtils.hexToBytes("invalid"))
+
+        val httpsUrlWithPin = "https://192.168.10.17:8765/?token=abc123&pin=${sampleHex.lowercase()}#top"
+        assertEquals(sampleHex, FloatingOverlayUtils.extractPinFromUrl(httpsUrlWithPin))
+        assertEquals(
+            "https://192.168.10.17:8765/?token=abc123#top",
+            FloatingOverlayUtils.stripPinFromUrl(httpsUrlWithPin),
+        )
+        assertEquals(
+            "https://192.168.10.17:8765/",
+            FloatingOverlayUtils.stripPinFromUrl("https://192.168.10.17:8765/?pin=$sampleHex"),
+        )
+
+        assertTrue(
+            FloatingOverlayUtils.looksLikeVoiceBridgeUrl(
+                "https://192.168.10.17:9443/custom",
+                "https://192.168.10.17:9443/?token=abc",
+            ),
+        )
+        assertTrue(FloatingOverlayUtils.looksLikeVoiceBridgeUrl("https://10.0.0.5:8765/api/quick/enter"))
+        assertFalse(FloatingOverlayUtils.looksLikeVoiceBridgeUrl("https://example.com/hello", "https://192.168.10.17:8765/"))
+    }
 }

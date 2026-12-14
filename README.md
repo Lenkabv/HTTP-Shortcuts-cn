@@ -15,19 +15,19 @@
    - 直接在当前 App 上方以顶层浮窗显示电脑截图，支持 **双指捏合缩放、双击放大、一键刷新、底栏快捷触发按钮**，关闭即销毁，无后台轮询零耗电。
 4. **内置「语音上屏 & 互传」网页（VoiceBridgeWebActivity）**
    - 主页顶栏与内置 `🎤 上屏` 悬浮球均可一键直达，免开外部浏览器；支持自定义手机保存目录（SAF / `Download/PhoneVoiceBridge`）、多文件上传及 **最新 APK 一键下载呼起安装**。
-5. **顶部一键中英文切换（`EN / 中文`）** 与 **精简为真机 `arm64-v8a` 单包构建**。
+5. **顶部一键中英文切换（`EN / 中文`）**、**局域网 HTTPS 证书指纹校验（SHA-256 Pinning）** 与 **精简为真机 `arm64-v8a` 单包构建**。
 
 ---
 
 ## 🚀 完整配置与使用步骤
 
 1. **下载安装手机端 APK**
-   - 前往本仓库 [Releases 页面](https://github.com/Lenkabv/HTTP-Shortcuts-cn/releases) 下载 `HTTP-Shortcuts-cn-v1.0.0-arm64.apk`（已开启 R8 代码与资源压缩，包名为 `ch.rmy.android.http_shortcuts.cn`，可与原版共存）并安装（如系统提示“安装未知应用”，点击允许即可）。
+   - 前往本仓库 [Releases 页面](https://github.com/Lenkabv/HTTP-Shortcuts-cn/releases) 下载 `HTTP-Shortcuts-cn-v1.1.0-arm64.apk`（已开启 R8 代码与资源压缩，包名为 `ch.rmy.android.http_shortcuts.cn`，可与原版共存）并安装（如系统提示“安装未知应用”，点击允许即可）。
 2. **启动电脑端配套服务**
-   - 请前往配套仓库 **[Lenkabv/phone-voice-bridge](https://github.com/Lenkabv/phone-voice-bridge)**，按其中的《一步步搭建完整环境》教程运行 Windows 电脑端（`pip install -r requirements.txt` 后双击 `start.bat`），获取形如 `http://<电脑IP>:8765/?token=<配对码>` 的连接地址。
+   - 请前往配套仓库 **[Lenkabv/phone-voice-bridge](https://github.com/Lenkabv/phone-voice-bridge)**，按其中的《一步步搭建完整环境》教程运行 Windows 电脑端（`pip install -r requirements.txt` 后双击 `start.bat`），获取形如 `http://<电脑IP>:8765/?token=<配对码>`（或开启 HTTPS 后带 `&pin=<SHA256>`）的连接地址。
 3. **配置悬浮球与语音上屏**
    - 在本 App 顶部进入 **「悬浮球控制」**，授予 **显示在其他应用上层** 与 **通知权限**。
-   - 填入电脑端的语音上屏链接，开启 **「启用系统悬浮球」** 与 **「常驻「🎤 上屏」悬浮球」**。
+   - 填入电脑端的语音上屏链接（如果电脑端开启了 HTTPS，直接粘贴带 `&pin=...` 的链接即可自动提取并锁定证书指纹），开启 **「启用系统悬浮球」** 与 **「常驻「🎤 上屏」悬浮球」**。
    - 在主页用 `+` 创建 `回车`（`GET /api/quick/enter?token=...`）和 `看屏幕`（`GET /api/screen?scope=full&token=...`）快捷方式，长按添加到悬浮球，分别设置为 **「后台静默触发」** 和 **「顶层实时全屏看图弹窗」** 即可。
 
 <details>

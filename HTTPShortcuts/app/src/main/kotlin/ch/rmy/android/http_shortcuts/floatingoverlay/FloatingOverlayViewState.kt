@@ -19,6 +19,7 @@ data class FloatingOverlayViewState(
     val hubLabel: String,
     val imageViewerQuickActionShortcutId: ShortcutId?,
     val voiceBridgeUrl: String,
+    val voiceBridgeCertSha256: String,
     val inferredVoiceBridgeUrl: String?,
     val phoneSaveDirUri: String,
     val phoneSaveDirLabel: String,
@@ -30,6 +31,7 @@ data class FloatingOverlayViewState(
     val showAddShortcutPicker: Boolean = false,
     val showQuickActionPicker: Boolean = false,
     val showVoiceBridgeUrlDialog: Boolean = false,
+    val showCertPinDialog: Boolean = false,
 ) {
     @Stable
     data class BoundShortcutItemState(
