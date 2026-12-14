@@ -1,4 +1,51 @@
-# HTTP Shortcuts for Android
+# HTTP Shortcuts for Android（定制增强版 / CN）
+
+> 本仓库基于开源项目 [Waboodoo/HTTP-Shortcuts](https://github.com/Waboodoo/HTTP-Shortcuts) 进行二次开发，结合配套的 Windows 电脑端 **[Phone Voice Bridge](https://github.com/Lenkabv/phone-voice-bridge)**，把「跨 App 悬浮球控制 + 顶层弹窗看屏幕 + 内置语音上屏网页 + 局域网双向文件与消息互传 + 一键中英文切换」整合进同一个客户端中。
+
+---
+
+## ✨ 定制版新增功能
+
+1. **系统级跨 App 悬浮球**（替代 MacroDroid 等额外工具）
+   - 借助 `SYSTEM_ALERT_WINDOW` 与轻量前台保活服务，可在微信、浏览器等任意应用上层自由拖动、贴边吸附、通知栏快捷显隐。
+   - 提供 **液态深色毛玻璃 / 流光渐变球 / 极简呼吸环** 三种视觉风格，支持实时预览、自定义文字/图标/颜色/大小/透明度，以及「多悬浮球独立常驻 / 单悬浮球折叠展开」双形态。
+2. **后台静默触发悬浮球**
+   - 绑定「一键回车」「撤回」等 HTTP 请求后，点击直接在后台静默执行并给出轻震动 / Toast 反馈，**不切走当前 App、不弹出输入法**。
+3. **顶层全屏看电脑画面弹窗**
+   - 直接在当前 App 上方以顶层浮窗显示电脑截图，支持 **双指捏合缩放、双击放大、一键刷新、底栏快捷触发按钮**，关闭即销毁，无后台轮询零耗电。
+4. **内置「语音上屏 & 互传」网页（VoiceBridgeWebActivity）**
+   - 主页顶栏与内置 `🎤 上屏` 悬浮球均可一键直达，免开外部浏览器；支持自定义手机保存目录（SAF / `Download/PhoneVoiceBridge`）、多文件上传及 **最新 APK 一键下载呼起安装**。
+5. **顶部一键中英文切换（`EN / 中文`）** 与 **精简为真机 `arm64-v8a` 单包构建**。
+
+---
+
+## 🚀 完整配置与使用步骤
+
+1. **下载安装手机端 APK**
+   - 前往本仓库 [Releases 页面](https://github.com/Lenkabv/HTTP-Shortcuts-cn/releases) 下载 `app-arm64-v8a-debug.apk` 并安装（如系统提示“安装未知应用”，点击允许即可）。
+2. **启动电脑端配套服务**
+   - 请前往配套仓库 **[Lenkabv/phone-voice-bridge](https://github.com/Lenkabv/phone-voice-bridge)**，按其中的《一步步搭建完整环境》教程运行 Windows 电脑端（`pip install -r requirements.txt` 后双击 `start.bat`），获取形如 `http://<电脑IP>:8765/?token=<配对码>` 的连接地址。
+3. **配置悬浮球与语音上屏**
+   - 在本 App 顶部进入 **「悬浮球控制」**，授予 **显示在其他应用上层** 与 **通知权限**。
+   - 填入电脑端的语音上屏链接，开启 **「启用系统悬浮球」** 与 **「常驻「🎤 上屏」悬浮球」**。
+   - 在主页用 `+` 创建 `回车`（`GET /api/quick/enter?token=...`）和 `看屏幕`（`GET /api/screen?scope=full&token=...`）快捷方式，长按添加到悬浮球，分别设置为 **「后台静默触发」** 和 **「顶层实时全屏看图弹窗」** 即可。
+
+<details>
+<summary>开发者：本地编译 arm64-v8a Debug APK（Windows PowerShell）</summary>
+
+```powershell
+# 需准备 JDK 17 与 Android SDK（设置 JAVA_HOME 与 ANDROID_HOME）
+cd HTTPShortcuts
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+# 产物位于 HTTPShortcuts\app\build\outputs\apk\debug\app-arm64-v8a-debug.apk
+```
+
+</details>
+
+---
+
+## Upstream Introduction / 原项目简介
+
 <a href="https://http-shortcuts.rmy.ch/">
 <img src="/assets/logo.png" style="margin-left: 1em; float: right" alt="HTTP Shortcuts"/>
 </a>
